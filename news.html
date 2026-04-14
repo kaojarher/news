@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IntelHub | 個人情報系統</title>
+    
+    <!-- ── PWA: 安裝捷徑支援 ── -->
+    <meta name="application-name" content="IntelHub">
+    <meta name="description" content="全球 OSINT 情報即時串流系統">
+    <meta name="theme-color" content="#6366f1">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="IntelHub">
+    <meta name="msapplication-TileColor" content="#6366f1">
+    
+    <!-- Apple Touch Icon -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%236366f1'/%3E%3Ccircle cx='256' cy='256' r='180' fill='none' stroke='%23f1f5f9' stroke-width='12'/%3E%3Ctext x='256' y='300' text-anchor='middle' fill='%23f1f5f9' font-size='140' font-weight='bold'%3E📡%3C/text%3E%3C/svg%3E">
+
+    <!-- Web App Manifest (inline via JS blob — no server needed) -->
+    <script>
+    (function(){
+      const manifest={
+        name:'IntelHub | 個人情報系統',
+        short_name:'IntelHub',
+        description:'全球 OSINT 開源情報即時串流系統',
+        start_url:window.location.href,
+        display:'standalone',
+        orientation:'portrait-primary',
+        background_color:'#0f172a',
+        theme_color:'#6366f1',
+        lang:'zh-TW',
+        icons:[
+          {
+            src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%236366f1'/%3E%3Ccircle cx='256' cy='256' r='180' fill='none' stroke='%23f1f5f9' stroke-width='12'/%3E%3Ctext x='256' y='300' text-anchor='middle' fill='%23f1f5f9' font-size='140' font-weight='bold'%3E📡%3C/text%3E%3C/svg%3E",
+            sizes:'512x512',
+            type:'image/svg+xml',
+            purpose:'any maskable'
+          }
+        ],
+        shortcuts:[
+          {
+            name:'台灣情報',
+            short_name:'TW',
+            description:'台灣本地新聞源',
+            url:window.location.href+'?region=TW'
+          },
+          {
+            name:'全球情報',
+            short_name:'全球',
+            description:'美國與全球新聞源',
+            url:window.location.href+'?region=US'
+          },
+          {
+            name:'日本情報',
+            short_name:'JP',
+            description:'日本新聞源',
+            url:window.location.href+'?region=JP'
+          },
+          {
+            name:'歐洲情報',
+            short_name:'歐洲',
+            description:'歐洲新聞源',
+            url:window.location.href+'?region=UK'
+          }
+        ]
+      };
+      const blob=new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'});
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement('link');
+      link.rel='manifest';
+      link.href=url;
+      document.head.appendChild(link);
+    })();
+    </script>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap');
+        :root { --accent: #6366f1; }
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #0f172a; color: #f1f5f9; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* 響應式滾動條 */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+
+        /* 情報卡片效果 */
+        .intel-card { 
+            background: #1e293b; 
+            border: 1px solid #334155; 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+        }
+        .intel-card:hover { border-color: var(--accent); background: #1e2945; transform: translateY(-2px); }
+        .is-read { opacity: 0.4; filter: grayscale(1); }
+        
+        /* Google 翻譯修正 */
+        #google_translate_element { min-height: 38px; }
+        .goog-te-gadget-simple { background-color: #1e293b !important; border: 1px solid #334155 !important; border-radius: 0.5rem !important; padding: 4px 8px !important; color: #fff !important; }
+        .goog-te-gadget-simple span { color: #cbd5e1 !important; }
+        
+        /* PWA 安裝橫幅 */
+        #pwa-banner {
+          position: fixed;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          background: rgba(15, 23, 42, 0.98);
+          border-top: 2px solid var(--accent);
+          padding: 12px 16px;
+          z-index: 300;
+          font-family: 'JetBrains Mono', monospace;
+          box-shadow: 0 -4px 20px rgba(99, 102, 241, 0.2);
+          display: none;
+        }
+        #pwa-banner.show {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          flex-wrap: wrap;
+        }
+        .pwa-btn {
+          background: rgba(99, 102, 241, 0.2);
+          border: 1px solid var(--accent);
+          color: #a5b4fc;
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 12px;
+          padding: 8px 16px;
+          border-radius: 4px;
+          cursor: pointer;
+          letter-spacing: 0.08em;
+          transition: all 0.2s;
+        }
+        .pwa-btn:hover {
+          background: rgba(99, 102, 241, 0.4);
+          color: #fff;
+        }
+        .pwa-btn.dismiss {
+          background: none;
+          border: none;
+          color: #64748b;
+          font-size: 20px;
+          padding: 4px 8px;
+          margin-left: auto;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+    <div class="lg:hidden bg-slate-900 border-b border-slate-800 p-4 flex justify-between items-center sticky top-0 z-50">
+        <h1 class="font-black tracking-tighter text-indigo-500 text-xl">INTEL HUB</h1>
+        <button onclick="toggleSidebar()" class="text-slate-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+        </button>
+    </div>
+
+    <aside id="sidebar" class="hidden lg:flex flex-col w-full lg:w-72 bg-slate-900 border-r border-slate-800 p-6 fixed lg:sticky top-0 h-screen z-40 transition-all">
+        <div class="mb-10 hidden lg:block">
+            <h1 class="font-black text-2xl tracking-tighter text-indigo-500">INTEL HUB</h1>
+            <p class="text-[10px] text-slate-500 mono uppercase">Intelligence Management System v4.0</p>
+        </div>
+
+        <div class="space-y-6 flex-1 overflow-y-auto">
+            <section>
+                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 block">情報節點 (Nodes)</label>
+                <select id="region-node" onchange="fetchIntel()" class="w-full bg-slate-800 border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none cursor-pointer">
+                    <option value="hl=zh-TW&gl=TW&ceid=TW:zh-Hant">📍 台灣節點 (Local)</option>
+                    <option value="hl=en-US&gl=US&ceid=US:en">🌐 全球/美國節點 (US)</option>
+                    <option value="hl=ja&gl=JP&ceid=JP:ja">🇯🇵 日本節點 (JP)</option>
+                    <option value="hl=en-GB&gl=GB&ceid=GB:en">🇬🇧 歐洲節點 (UK)</option>
+                </select>
+            </section>
+
+            <section>
+                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 block">翻譯指令 (Translator)</label>
+                <div id="google_translate_element"></div>
+            </section>
+
+            <section>
+                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 block">情報搜尋 (Search)</label>
+                <input id="intel-query" type="text" onkeypress="if(event.key==='Enter') fetchIntel()" placeholder="輸入密鑰..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
+            </section>
+
+            <section>
+                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 block">快速捷徑 (Shortcuts)</label>
+                <div class="space-y-2">
+                    <button onclick="setRegion('TW')" class="w-full text-left px-3 py-2 bg-slate-800 hover:bg-indigo-600/20 rounded text-sm text-slate-300 hover:text-indigo-400 transition">
+                        📍 台灣情報
+                    </button>
+                    <button onclick="setRegion('US')" class="w-full text-left px-3 py-2 bg-slate-800 hover:bg-indigo-600/20 rounded text-sm text-slate-300 hover:text-indigo-400 transition">
+                        🌐 全球情報
+                    </button>
+                    <button onclick="setRegion('JP')" class="w-full text-left px-3 py-2 bg-slate-800 hover:bg-indigo-600/20 rounded text-sm text-slate-300 hover:text-indigo-400 transition">
+                        🇯🇵 日本情報
+                    </button>
+                    <button onclick="setRegion('UK')" class="w-full text-left px-3 py-2 bg-slate-800 hover:bg-indigo-600/20 rounded text-sm text-slate-300 hover:text-indigo-400 transition">
+                        🇬🇧 歐洲情報
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <div class="pt-6 border-t border-slate-800 mt-auto">
+            <div class="flex items-center gap-2 text-[10px] text-slate-500 mono">
+                <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                SYSTEM ACTIVE / <span id="clock">00:00:00</span>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 p-4 lg:p-10">
+        <header class="max-w-5xl mx-auto mb-10 flex justify-between items-end">
+            <div>
+                <h2 id="stream-name" class="text-3xl font-bold text-white tracking-tight">情報即時串流</h2>
+                <p class="text-slate-500 text-sm mt-1">同步自全球 Open-Source Intelligence (OSINT) 來源</p>
+            </div>
+            <button onclick="fetchIntel()" class="p-2 bg-indigo-600/10 text-indigo-400 rounded-full hover:bg-indigo-600 hover:text-white transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            </button>
+        </header>
+
+        <div id="intel-stream" class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-6">
+            <div class="animate-pulse bg-slate-800 h-48 rounded-xl col-span-full"></div>
+        </div>
+    </main>
+
+    <!-- PWA 安裝提示橫幅 -->
+    <div id="pwa-banner">
+        <span style="font-size: 20px;">📲</span>
+        <div style="flex: 1;">
+            <div style="font-size: 12px; font-weight: bold; color: #a5b4fc; letter-spacing: 0.1em;">安裝 IntelHub</div>
+            <div style="font-size: 9px; color: #64748b; margin-top: 2px; letter-spacing: 0.05em;">離線可用・全螢幕執行</div>
+        </div>
+        <button class="pwa-btn" id="pwa-install-btn">▼ 安裝</button>
+        <button class="pwa-btn dismiss" id="pwa-dismiss-btn">✕</button>
+    </div>
+
+    <script type="text/javascript">
+        function googleTranslateElementInit() {
+            new google.translate.TranslateElement({
+                pageLanguage: 'auto',
+                includedLanguages: 'zh-TW',
+                layout: google.translate.TranslateElement.InlineLayout.SIMPLE
+            }, 'google_translate_element');
+        }
+    </script>
+    <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+    <script>
+        const PROXY = 'https://api.rss2json.com/v1/api.json?rss_url=';
+        let history = JSON.parse(localStorage.getItem('intel_history')) || [];
+
+        // 初始化
+        window.onload = () => {
+            checkURLParams();
+            fetchIntel();
+            setInterval(updateClock, 1000);
+            initPWA();
+        };
+
+        // ════════════════════════════════════════════════
+        //  PWA — Service Worker + 安裝提示
+        // ════════════════════════════════════════════════
+        let deferredPrompt = null;
+
+        function initPWA() {
+            // ── Service Worker (inline via Blob URL) ──
+            const swCode = `
+const CACHE='intelhub-v4';
+const ASSETS=[
+  'https://cdn.tailwindcss.com',
+  'https://translate.google.com/translate_a/element.js'
+];
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS).catch(()=>{})));
+  self.skipWaiting();
+});
+self.addEventListener('activate',e=>{
+  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));
+  self.clients.claim();
+});
+self.addEventListener('fetch',e=>{
+  if(e.request.method!=='GET')return;
+  e.respondWith(
+    caches.match(e.request).then(cached=>cached||fetch(e.request).then(resp=>{
+      if(resp&&resp.status===200&&resp.type==='basic'){
+        const clone=resp.clone();
+        caches.open(CACHE).then(c=>c.put(e.request,clone));
+      }
+      return resp;
+    }).catch(()=>cached))
+  );
+});
+`;
+            if('serviceWorker' in navigator) {
+                const blob = new Blob([swCode], {type: 'application/javascript'});
+                const swUrl = URL.createObjectURL(blob);
+                navigator.serviceWorker.register(swUrl, {scope: '/'}).catch(() => {});
+            }
+
+            // ── Install Banner ──
+            window.addEventListener('beforeinstallprompt', e => {
+                e.preventDefault();
+                deferredPrompt = e;
+                document.getElementById('pwa-banner').classList.add('show');
+            });
+
+            document.getElementById('pwa-install-btn').addEventListener('click', () => {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    deferredPrompt.userChoice.then(r => {
+                        if (r.outcome === 'accepted') {
+                            console.log('✓ IntelHub 已安裝');
+                        }
+                        deferredPrompt = null;
+                        document.getElementById('pwa-banner').classList.remove('show');
+                    });
+                }
+            });
+
+            document.getElementById('pwa-dismiss-btn').addEventListener('click', () => {
+                document.getElementById('pwa-banner').classList.remove('show');
+            });
+
+            window.addEventListener('appinstalled', () => {
+                document.getElementById('pwa-banner').classList.remove('show');
+            });
+
+            // iOS Safari 手動提示
+            const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+            const isInStandalone = window.matchMedia('(display-mode: standalone)').matches || 
+                                   window.navigator.standalone;
+            
+            if (isIOS && !isInStandalone) {
+                setTimeout(() => {
+                    const iosTip = document.createElement('div');
+                    iosTip.innerHTML = `
+                        <div style="position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15, 23, 42, 0.98); border-top: 2px solid #6366f1; padding: 12px 16px; z-index: 299; font-family: 'JetBrains Mono', monospace; box-shadow: 0 -4px 20px rgba(99, 102, 241, 0.2); display: flex; align-items: center; gap: 12px;">
+                            <span style="font-size: 18px;">📲</span>
+                            <div style="font-size: 11px; color: #a5b4fc; line-height: 1.6; flex: 1;">
+                                <b>加入主畫面：</b>點擊 Safari 底部的「分享」→「加入主畫面」
+                            </div>
+                            <button onclick="this.parentElement.remove()" style="background: none; border: none; color: #64748b; font-size: 18px; cursor: pointer; padding: 4px 8px;">✕</button>
+                        </div>
+                    `;
+                    document.body.appendChild(iosTip);
+                    setTimeout(() => iosTip.remove(), 12000);
+                }, 3000);
+            }
+        }
+
+        // ════════════════════════════════════════════════
+        //  URL 參數處理
+        // ════════════════════════════════════════════════
+        function checkURLParams() {
+            const params = new URLSearchParams(window.location.search);
+            const region = params.get('region');
+            if (region) {
+                setRegion(region);
+            }
+        }
+
+        function setRegion(code) {
+            const regionMap = {
+                'TW': 'hl=zh-TW&gl=TW&ceid=TW:zh-Hant',
+                'US': 'hl=en-US&gl=US&ceid=US:en',
+                'JP': 'hl=ja&gl=JP&ceid=JP:ja',
+                'UK': 'hl=en-GB&gl=GB&ceid=GB:en'
+            };
+            if (regionMap[code]) {
+                document.getElementById('region-node').value = regionMap[code];
+                fetchIntel();
+            }
+        }
+
+        // ════════════════════════════════════════════════
+        //  核心功能
+        // ════════════════════════════════════════════════
+        async function fetchIntel() {
+            const container = document.getElementById('intel-stream');
+            const node = document.getElementById('region-node').value;
+            const query = document.getElementById('intel-query').value.trim();
+            
+            let url = query 
+                ? `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&` 
+                : `https://news.google.com/rss?`;
+            url += node;
+
+            container.innerHTML = `<div class="col-span-full py-20 text-center text-slate-600 mono animate-pulse tracking-widest">CONNECTING TO GLOBAL NODE...</div>`;
+
+            try {
+                const res = await fetch(PROXY + encodeURIComponent(url));
+                const data = await res.json();
+                if (data.items) renderIntel(data.items);
+            } catch (e) {
+                container.innerHTML = `<div class="col-span-full py-20 text-center text-red-500 font-bold">CONNECTION FAILED / NODE UNREACHABLE</div>`;
+            }
+        }
+
+        function renderIntel(items) {
+            const container = document.getElementById('intel-stream');
+            container.innerHTML = items.map(item => {
+                const id = btoa(item.guid || item.link).substring(0, 16);
+                const isRead = history.includes(id);
+                const deepTranslate = `https://translate.google.com/translate?sl=auto&tl=zh-TW&u=${encodeURIComponent(item.link)}`;
+
+                return `
+                    <article class="intel-card p-5 rounded-xl flex flex-col justify-between ${isRead ? 'is-read' : ''}" id="intel-${id}">
+                        <div>
+                            <div class="flex justify-between items-start mb-3">
+                                <span class="mono text-[9px] font-bold text-indigo-400 border border-indigo-400/30 px-1.5 py-0.5 rounded">INTEL-${id.substring(0,6)}</span>
+                                <span class="text-[9px] text-slate-500 mono">${new Date(item.pubDate).toLocaleTimeString()}</span>
+                            </div>
+                            <a href="${item.link}" target="_blank" onclick="markRead('${id}')" class="group">
+                                <h3 class="text-base font-bold leading-tight group-hover:text-indigo-400 transition-colors">
+                                    ${item.title}
+                                </h3>
+                            </a>
+                        </div>
+                        <div class="mt-5 pt-4 border-t border-slate-700/50 flex justify-between items-center">
+                            <a href="${deepTranslate}" target="_blank" class="text-[10px] text-indigo-400 font-bold hover:underline">譯文全文 (TRAD-CN)</a>
+                            <span class="text-[9px] text-slate-600 uppercase mono">${item.author || 'OSINT'}</span>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function markRead(id) {
+            if (!history.includes(id)) {
+                history.push(id);
+                localStorage.setItem('intel_history', JSON.stringify(history));
+                document.getElementById(`intel-${id}`).classList.add('is-read');
+            }
+        }
+
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            sb.classList.toggle('hidden');
+            sb.classList.toggle('flex');
+        }
+
+        function updateClock() {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString('en-US', { hour12: false });
+        }
+    </script>
+</body>
+</html>
